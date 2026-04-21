@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sistema de Gestão</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sidebar-bg: #1a1a2e;
+    --sidebar-text: #c9d1e0;
+    --sidebar-active: #4f7cff;
+    --body-bg: #f3f5fa;
+    --text-main: #1a1d2e;
+    --text-sub: #7b8299;
+    --btn-bg: #4f7cff;
+
+    /* Cards */
+    --card-red-bg: #fdecea;
+    --card-red-text: #c0392b;
+    --card-green-bg: #e8f8f0;
+    --card-green-text: #1e9b5b;
+    --card-orange-bg: #fff3e8;
+    --card-orange-text: #c95a00;
+
+    /* Bars */
+    --bar-entradas: #c0392b;
+    --bar-despesas: #d93025;
+    --bar-vendas:   #1db863;
+    --bar-lucro:    #e07b2a;
+  }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--body-bg);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+    color: var(--text-main);
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 210px; min-width: 210px;
+    background: var(--sidebar-bg);
+    display: flex; flex-direction: column;
+    padding: 0 0 24px;
+  }
+  .sidebar-brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 22px 20px 28px;
+  }
+  .brand-icon {
+    width: 38px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .brand-text { display: flex; flex-direction: column; }
+  .brand-name { color: #fff; font-weight: 700; font-size: 13.5px; line-height: 1.2; }
+  .brand-sub  { color: var(--sidebar-text); font-size: 10px; opacity: .7; }
+
+  @keyframes shimmer {
+    0%   { background-position: -200% center; }
+    100% { background-position:  200% center; }
+  }
+
+  .nav { display: flex; flex-direction: column; gap: 2px; flex: 1; padding: 0 10px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: 10px;
+    color: var(--sidebar-text); font-size: 13.5px; font-weight: 500;
+    user-select: none; cursor: default;
+    position: relative; overflow: hidden;
+  }
+  /* Shimmer sweep on hover for inactive items */
+  .nav-item:not(.active):not(.clickable)::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 30%,
+      rgba(255,255,255,0.13) 50%,
+      transparent 70%
+    );
+    background-size: 200% 100%;
+    background-position: -200% center;
+    pointer-events: none;
+    transition: none;
+  }
+  .nav-item:not(.active):not(.clickable):hover::after {
+    animation: shimmer 0.6s linear forwards;
+  }
+  .nav-item.clickable { cursor: pointer; transition: background .15s, color .15s; }
+  .nav-item.clickable:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .nav-item.active { background: var(--sidebar-active); color: #fff; font-weight: 600; cursor: default; }
+  .nav-icon  { font-size: 17px; width: 22px; text-align: center; }
+  .nav-arrow { margin-left: auto; font-size: 11px; opacity: .8; }
+  .nav-spacer{ flex: 1; }
+
+  /* ── Pages ── */
+  .page { display: none; flex: 1; flex-direction: column; overflow-y: auto; padding: 36px 40px; }
+  .page.active { display: flex; }
+
+  /* ── Header ── */
+  .header {
+    display: flex; align-items: flex-start;
+    justify-content: space-between; margin-bottom: 14px;
+  }
+  .page-title { font-size: 28px; font-weight: 700; line-height: 1; }
+  .page-sub   { font-size: 13px; color: var(--text-sub); margin-top: 4px; }
+
+  /* Botão ir para Receita */
+  .btn-goto-receita {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent;
+    border: 1.5px solid var(--sidebar-active);
+    color: var(--sidebar-active);
+    border-radius: 8px; padding: 6px 14px;
+    font-family: 'Sora', sans-serif; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; margin-bottom: 22px;
+    transition: background .15s, color .15s;
+  }
+  .btn-goto-receita:hover { background: var(--sidebar-active); color: #fff; }
+
+  /* Botão voltar */
+  .btn-voltar {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent;
+    border: 1.5px solid var(--sidebar-active);
+    color: var(--sidebar-active);
+    border-radius: 8px; padding: 6px 14px;
+    font-family: 'Sora', sans-serif; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; margin-bottom: 22px;
+    transition: background .15s, color .15s;
+  }
+  .btn-voltar:hover { background: var(--sidebar-active); color: #fff; }
+
+  .btn-nova-venda {
+    background: var(--btn-bg); color: #fff;
+    border: none; border-radius: 10px; padding: 12px 22px;
+    font-family: 'Sora', sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 7px;
+    transition: opacity .15s; white-space: nowrap;
+  }
+  .btn-nova-venda:hover { opacity: .88; }
+
+  /* ── Stat cards ── */
+  .cards { display: flex; gap: 18px; margin-bottom: 36px; }
+  .card {
+    flex: 1; border-radius: 14px; padding: 18px 22px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .card.red    { background: var(--card-red-bg); }
+  .card.green  { background: var(--card-green-bg); }
+  .card.orange { background: var(--card-orange-bg); }
+
+  .card-label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .card.red    .card-label { color: var(--card-red-text); }
+  .card.green  .card-label { color: var(--card-green-text); }
+  .card.orange .card-label { color: var(--card-orange-text); }
+
+  .card-value { font-size: 22px; font-weight: 700; }
+  .card.red    .card-value { color: var(--card-red-text); }
+  .card.green  .card-value { color: var(--card-green-text); }
+  .card.orange .card-value { color: var(--card-orange-text); }
+
+  /* ── Chart ── */
+  .chart-section { background: #fff; border-radius: 16px; padding: 28px 30px; }
+  .chart-title   { font-size: 17px; font-weight: 700; margin-bottom: 20px; }
+  .legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-sub); margin-bottom: 24px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot  { width: 16px; height: 12px; border-radius: 3px; }
+  .legend-dot.red    { background: var(--bar-entradas); }
+  .legend-dot.green  { background: var(--bar-vendas); }
+  .legend-dot.orange { background: var(--bar-lucro); }
+
+  .chart-wrap { display: flex; align-items: flex-end; height: 240px; }
+  .y-axis {
+    display: flex; flex-direction: column-reverse; justify-content: space-between;
+    height: 100%; padding-bottom: 28px; margin-right: 12px; min-width: 46px;
+  }
+  .y-label { font-size: 11px; color: var(--text-sub); text-align: right; }
+  .bars-area { flex: 1; display: flex; flex-direction: column; height: 100%; position: relative; }
+  .grid-lines {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: calc(100% - 28px);
+    display: flex; flex-direction: column-reverse; justify-content: space-between;
+    pointer-events: none;
+  }
+  .grid-line { width: 100%; height: 1px; background: #eaeef5; }
+  .bars {
+    display: flex; align-items: flex-end; justify-content: space-around;
+    height: calc(100% - 28px); position: relative; z-index: 1;
+  }
+  .bar-col {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    flex: 1; height: 100%; justify-content: flex-end;
+  }
+  .bar { width: 64px; border-radius: 6px 6px 0 0; transition: opacity .15s; }
+  .bar:hover { opacity: .82; }
+  .bar.entradas { background: var(--bar-entradas); }
+  .bar.vendas   { background: var(--bar-vendas); }
+  .bar.lucro    { background: var(--bar-lucro); }
+  .bar-label { font-size: 12px; color: var(--text-sub); height: 28px; display: flex; align-items: center; }
+
+  /* ════════ RECEITA PAGE ════════ */
+  .receita-box {
+    background: #fff; border-radius: 16px;
+    padding: 24px 28px; flex: 1;
+    display: flex; flex-direction: column;
+  }
+  .receita-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px; flex-wrap: wrap; gap: 12px;
+  }
+  .receita-graph-title {
+    font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .filtros-rapidos {
+    display: flex; align-items: center; gap: 7px; font-size: 12px;
+  }
+  .filtros-label { color: var(--text-sub); font-weight: 600; margin-right: 2px; }
+  .filtro-btn {
+    padding: 4px 11px; border-radius: 6px; border: none;
+    font-family: 'Sora', sans-serif; font-size: 11.5px; font-weight: 500;
+    cursor: pointer; background: #f0f2f8; color: var(--text-sub);
+    transition: background .12s, color .12s;
+  }
+  .filtro-btn.active, .filtro-btn:hover { background: var(--sidebar-active); color: #fff; }
+  .date-range {
+    display: flex; align-items: center; gap: 5px;
+    color: var(--text-sub); font-size: 11.5px;
+    background: #f0f2f8; border-radius: 6px; padding: 4px 10px;
+  }
+  .total-receita-card {
+    text-align: right; background: #f8f9fd;
+    border-radius: 10px; padding: 10px 16px; min-width: 160px;
+  }
+  .total-receita-label {
+    font-size: 10.5px; color: var(--text-sub); font-weight: 600;
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .total-receita-value { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .total-receita-sub   { font-size: 10.5px; color: var(--text-sub); margin-top: 2px; }
+  .total-receita-sub span { color: #1db863; font-weight: 600; }
+
+  .receita-table { width: 100%; border-collapse: collapse; }
+  .receita-table thead tr { border-bottom: 1.5px solid #eaeef5; }
+  .receita-table th {
+    padding: 10px 12px; font-size: 12px; color: var(--text-sub);
+    font-weight: 600; text-align: left; white-space: nowrap;
+  }
+  .receita-table tbody tr { border-bottom: 1px solid #f0f2f8; transition: background .12s; }
+  .receita-table tbody tr:hover { background: #f8f9fd; }
+  .receita-table td { padding: 11px 12px; font-size: 13px; }
+
+  .client-cell { display: flex; align-items: center; gap: 9px; }
+  .avatar {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+  .avatar.a { background: #4f7cff; }
+  .avatar.b { background: #1db863; }
+  .avatar.g { background: #a259ff; }
+
+  .service-cell { display: flex; align-items: center; gap: 7px; }
+  .value-cell   { font-weight: 600; white-space: nowrap; }
+  .spark svg    { opacity: .55; display: block; }
+
+  .receita-footer {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid #f0f2f8;
+  }
+  .receita-footer-left { font-size: 11px; color: var(--text-sub); }
+  .btn-export {
+    background: #f0f2f8; border: none; border-radius: 8px;
+    padding: 7px 14px; font-family: 'Sora', sans-serif;
+    font-size: 12px; font-weight: 600; color: var(--text-main);
+    cursor: pointer; transition: background .12s;
+  }
+  .btn-export:hover { background: #e2e6f0; }
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ── -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <!-- Logo real da empresa -->
+    <div class="brand-icon">
+      <img src="data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAdACADASIAAhEBAxEB/8QAGgAAAgIDAAAAAAAAAAAAAAAABgcCBQAECP/EAC0QAAEEAQMBBwIHAAAAAAAAAAECAwQRBQAGIRIHEyIxQUJRcbEjYoGRodHh/8QAFwEAAwEAAAAAAAAAAAAAAAAAAgMFBP/EAB4RAAICAgMBAQAAAAAAAAAAAAECAAMEERITITGx/9oADAMBAAIRAxEAPwDlBkfho+g0Z7Z2JJy+HRlHZ8aEwJPduJetKggVaxfHrXxeh3abCZOdxzDktmGlTiSX3q6EVzZvTk3TLhNvHKZtbLrJpuOy+glPiPLhQPWjSR6JF+Z1bxKFsXk0n3uwOlgPK7P0u5EoxGVZnRlOhDQbWla1j3cjwihZs8aj2j7Rwu2YUcwcjJmPuuFB6+kJAA58vqP31cnMYTD5BnBbbi0qY+hD76XAtSUqUPdVEi+B5fN6EO0JlDG4VttTUyWiO8SkKvuyeCD+agL/AE1ourqSskD38gVly3plr2WZXFwVR4qtvsZOa89anXQOllsJHIBBF3yf90R5OZh8znzPdzbLUuLNCItnqQaSPaD6q6vECNKJkkNIINGh9tS0mjL66whG4xqNsWB1GpnXcbDzczM5CfHk5SKyOhgWlN1QAsk2f4+y3zWQOTyb07uEMF02UI5A/vWkeSSfPWAc6Vdkdg4gaEJKwv32f//Z" alt="Logo" width="38" height="38" style="border-radius:9px;display:block;"/>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">Sistema de Gestão</span>
+      <span class="brand-sub">Nome da Empresa</span>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <!-- Itens sem ação — apenas Financeiro é ativo -->
+    <div class="nav-item"><span class="nav-icon">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="1" y="1" width="6" height="6" rx="1.5" fill="#c9d1e0"/><rect x="11" y="1" width="6" height="6" rx="1.5" fill="#c9d1e0"/><rect x="1" y="11" width="6" height="6" rx="1.5" fill="#c9d1e0"/><rect x="11" y="11" width="6" height="6" rx="1.5" fill="#c9d1e0"/></svg>
+    </span> Dashboard</div>
+    <div class="nav-item"><span class="nav-icon">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="6" r="3.5" stroke="#c9d1e0" stroke-width="1.5"/><path d="M2 16c0-3.314 3.134-6 7-6s7 2.686 7 6" stroke="#c9d1e0" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </span> Clientes</div>
+    <div class="nav-item"><span class="nav-icon">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="1" y="5" width="16" height="10" rx="2" stroke="#c9d1e0" stroke-width="1.5"/><path d="M5 5V4a4 4 0 0 1 8 0v1" stroke="#c9d1e0" stroke-width="1.5"/><circle cx="5" cy="13" r="1.5" fill="#c9d1e0"/><circle cx="13" cy="13" r="1.5" fill="#c9d1e0"/></svg>
+    </span> Fornecedores</div>
+    <div class="nav-item"><span class="nav-icon">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 1L17 5v8l-8 4-8-4V5l8-4z" stroke="#c9d1e0" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 1v12M1 5l8 4 8-4" stroke="#c9d1e0" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    </span> Estoque</div>
+    <div class="nav-item active"><span class="nav-icon">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="7.5" stroke="white" stroke-width="1.5"/><path d="M9 4.5v1M9 12.5v1M6.5 9c0-1.38 1.12-2.5 2.5-2.5s2.5 1.12 2.5 2.5S11.38 11.5 9 11.5" stroke="white" stroke-width="1.4" stroke-linecap="round"/><path d="M9 6.5c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2" fill="white"/></svg>
+    </span> Financeiro<span class="nav-arrow">›</span></div>
+    <div class="nav-spacer"></div>
+    <div class="nav-item clickable"><span class="nav-icon">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M7 3H3a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h4" stroke="#c9d1e0" stroke-width="1.5" stroke-linecap="round"/><path d="M12 13l4-4-4-4M16 9H7" stroke="#c9d1e0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span> Sair</div>
+  </nav>
+</aside>
+
+<!-- ════════ PAGE: PAINEL ════════ -->
+<main class="page active" id="page-painel">
+  <div class="header">
+    <div>
+      <div class="page-title">Painel</div>
+      <div class="page-sub">20 Vendas Hoje</div>
+    </div>
+    <button class="btn-nova-venda">＋ Nova Venda</button>
+  </div>
+
+  <!-- Botão para Receita -->
+  <button class="btn-goto-receita" onclick="goToReceita()">📊 Ver Receita →</button>
+
+  <!-- Cards: Gastos=vermelho | Vendas=verde | Saldo=laranja -->
+  <div class="cards">
+    <div class="card red">
+      <div class="card-label">↘ Gastos (Entradas)</div>
+      <div class="card-value">R$ 20,00</div>
+    </div>
+    <div class="card green">
+      <div class="card-label">↗ Vendas (saída)</div>
+      <div class="card-value">R$ 20,00</div>
+    </div>
+    <div class="card orange">
+      <div class="card-label">$ Saldo</div>
+      <div class="card-value">R$ -20,00</div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="chart-section">
+    <div class="chart-title">Resumo do mês</div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot red"></div> Entradas (Gastos)</div>
+      <div class="legend-item" style="margin-left:12px"><div class="legend-dot green"></div> Vendas</div>
+      <div class="legend-item" style="margin-left:12px"><div class="legend-dot orange"></div> Lucro</div>
+    </div>
+    <div class="chart-wrap">
+      <div class="y-axis">
+        <div class="y-label">0</div>
+        <div class="y-label">4.000</div>
+        <div class="y-label">8.000</div>
+        <div class="y-label">12.000</div>
+        <div class="y-label">16.000</div>
+      </div>
+      <div class="bars-area">
+        <div class="grid-lines">
+          <div class="grid-line"></div><div class="grid-line"></div>
+          <div class="grid-line"></div><div class="grid-line"></div>
+          <div class="grid-line"></div>
+        </div>
+        <div class="bars">
+          <!-- Lucro = LARANJA (primeiro) -->
+          <div class="bar-col">
+            <div class="bar lucro" style="height:62.5%"></div>
+            <div class="bar-label">Lucro</div>
+          </div>
+          <!-- Vendas = VERDE -->
+          <div class="bar-col">
+            <div class="bar vendas" style="height:62.5%"></div>
+            <div class="bar-label">Vendas</div>
+          </div>
+          <!-- Entradas/Gastos = VERMELHO (último) -->
+          <div class="bar-col">
+            <div class="bar entradas" style="height:62.5%"></div>
+            <div class="bar-label">Entradas</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ════════ PAGE: RECEITA ════════ -->
+<main class="page" id="page-receita">
+  <div class="header" style="margin-bottom:6px">
+    <div><div class="page-title">Receita</div></div>
+  </div>
+
+  <!-- Botão Voltar -->
+  <button class="btn-voltar" onclick="voltarPainel()">
+    ← Voltar ao Painel
+  </button>
+
+  <div class="receita-box">
+    <div class="receita-topbar">
+      <div class="receita-graph-title">📊 Gráfico de Receitas</div>
+      <div class="filtros-rapidos">
+        <span class="filtros-label">Filtros Rápidos</span>
+        <button class="filtro-btn">Mensal</button>
+        <button class="filtro-btn active">Trimestral</button>
+        <button class="filtro-btn">Anual</button>
+        <div class="date-range">📅 01/10/2023 – 30/10/2023</div>
+      </div>
+      <div class="total-receita-card">
+        <div class="total-receita-label">Total de Receitas</div>
+        <div class="total-receita-value">R$ 29.500</div>
+        <div class="total-receita-sub">6 Serviços &nbsp;<span>+12,5% vs Set</span></div>
+      </div>
+    </div>
+
+    <table class="receita-table">
+      <thead>
+        <tr>
+          <th>📅 Data</th>
+          <th>👤 Cliente – Nome</th>
+          <th>⚙️ Serviço</th>
+          <th>💲 Valor (R$)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>01/10/2023</td>
+          <td><div class="client-cell"><div class="avatar a">A</div>Pedro</div></td>
+          <td><div class="service-cell">🔍 Consultoria</div></td>
+          <td class="value-cell">10.000</td>
+          <td class="spark"><svg width="44" height="18" viewBox="0 0 44 18"><polyline points="0,14 11,8 22,10 33,4 44,6" fill="none" stroke="#1db863" stroke-width="1.8" stroke-linejoin="round"/></svg></td>
+        </tr>
+        <tr>
+          <td>01/10/2023</td>
+          <td><div class="client-cell"><div class="avatar a">A</div>Pedro</div></td>
+          <td><div class="service-cell">👥 Treinamento</div></td>
+          <td class="value-cell">3.000</td>
+          <td class="spark"><svg width="44" height="18" viewBox="0 0 44 18"><polyline points="0,10 11,12 22,6 33,9 44,5" fill="none" stroke="#1db863" stroke-width="1.8" stroke-linejoin="round"/></svg></td>
+        </tr>
+        <tr>
+          <td>15/10/2023</td>
+          <td><div class="client-cell"><div class="avatar b">B</div>João</div></td>
+          <td><div class="service-cell">🔧 Manutenção</div></td>
+          <td class="value-cell">4.500</td>
+          <td class="spark"><svg width="44" height="18" viewBox="0 0 44 18"><polyline points="0,12 11,7 22,9 33,5 44,8" fill="none" stroke="#1db863" stroke-width="1.8" stroke-linejoin="round"/></svg></td>
+        </tr>
+        <tr>
+          <td>15/10/2023</td>
+          <td><div class="client-cell"><div class="avatar b">B</div>João</div></td>
+          <td><div class="service-cell">🔑 Licenciamento</div></td>
+          <td class="value-cell">1.500</td>
+          <td class="spark"><svg width="44" height="18" viewBox="0 0 44 18"><polyline points="0,8 11,13 22,7 33,10 44,6" fill="none" stroke="#1db863" stroke-width="1.8" stroke-linejoin="round"/></svg></td>
+        </tr>
+        <tr>
+          <td>15/10/2023</td>
+          <td><div class="client-cell"><div class="avatar b">B</div>João</div></td>
+          <td><div class="service-cell">🛠️ Suporte</div></td>
+          <td class="value-cell">1.000</td>
+          <td class="spark"><svg width="44" height="18" viewBox="0 0 44 18"><polyline points="0,14 11,9 22,11 33,7 44,9" fill="none" stroke="#1db863" stroke-width="1.8" stroke-linejoin="round"/></svg></td>
+        </tr>
+        <tr>
+          <td>30/10/2023</td>
+          <td><div class="client-cell"><div class="avatar g">G</div>António</div></td>
+          <td><div class="service-cell">&lt;/&gt; DesenvoMmento</div></td>
+          <td class="value-cell">9.500</td>
+          <td class="spark"><svg width="44" height="18" viewBox="0 0 44 18"><polyline points="0,13 11,8 22,5 33,7 44,4" fill="none" stroke="#1db863" stroke-width="1.8" stroke-linejoin="round"/></svg></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="receita-footer">
+      <div class="receita-footer-left">Última atualização: 30/10/2023 – 17:45</div>
+      <button class="btn-export">Exportar PDF/Excel</button>
+    </div>
+  </div>
+</main>
+
+<script>
+  function goToReceita() {
+    document.getElementById('page-painel').classList.remove('active');
+    document.getElementById('page-receita').classList.add('active');
+  }
+
+  function voltarPainel() {
+    document.getElementById('page-receita').classList.remove('active');
+    document.getElementById('page-painel').classList.add('active');
+  }
+
+  // Filtro buttons
+  document.querySelectorAll('.filtro-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.closest('.filtros-rapidos').querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
